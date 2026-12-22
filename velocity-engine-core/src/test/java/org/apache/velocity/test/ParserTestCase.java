@@ -190,6 +190,58 @@ public class ParserTestCase extends TestCase
         assertEquals(1, counter.timesCalled);
     }
 
+    /**
+     *  Test that a long run of backslashes is lexed in linear time, and still
+     *  renders as before. The run used to be lexed as one token per pair, and
+     *  each token rescanned the rest of the run, so 100,000 backslashes took
+     *  tens of seconds to parse.
+     */
+    public void testLongBackslashRun()
+        throws Exception
+    {
+        VelocityEngine ve = new VelocityEngine();
+        TestLogger logger = new TestLogger();
+        ve.setProperty(RuntimeConstants.RUNTIME_LOG_INSTANCE, logger);
+        ve.init();
+
+        VelocityContext context = new VelocityContext();
+        context.put("a", "A");
+
+        int n = 100000;
+        String even = backslashes(n);
+        String odd = backslashes(n + 1);
+        String half = backslashes(n / 2);
+
+        long start = System.nanoTime();
+
+        assertEquals(even, evaluate(ve, context, even));
+        assertEquals(odd + "x", evaluate(ve, context, odd + "x"));
+        assertEquals(half + "y", evaluate(ve, context, even + "#if(true)y#end"));
+        assertEquals(half + "A", evaluate(ve, context, even + "$a"));
+        assertEquals(half + "$a", evaluate(ve, context, odd + "$a"));
+        assertEquals(half + "#m()", evaluate(ve, context, "#macro(m)M#end" + odd + "#m()"));
+
+        long seconds = (System.nanoTime() - start) / 1000000000L;
+        assertTrue("backslash runs took " + seconds + " s to evaluate", seconds < 10);
+    }
+
+    private static String backslashes(int count)
+    {
+        StringBuilder builder = new StringBuilder(count);
+        for (int i = 0; i < count; i++)
+        {
+            builder.append('\\');
+        }
+        return builder.toString();
+    }
+
+    private static String evaluate(VelocityEngine ve, VelocityContext context, String template)
+    {
+        StringWriter writer = new StringWriter();
+        ve.evaluate(context, writer, "foo", template);
+        return writer.toString();
+    }
+
     public static class ToStringCounter {
         public int timesCalled = 0;
         public String toString() {

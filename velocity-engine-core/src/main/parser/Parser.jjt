@@ -908,7 +908,7 @@ TOKEN:
      *  for disaster, another long night with Mr. Parser, or both.
      */
 
-    <ESCAPE_DIRECTIVE :  (<DOUBLE_ESCAPE>)* "\\${parser.char.hash}" (<WORD> | <BRACKETED_WORD>) >
+    <ESCAPE_DIRECTIVE :  ("\\\\")* "\\${parser.char.hash}" (<WORD> | <BRACKETED_WORD>) >
 }
 
 
@@ -1530,7 +1530,12 @@ SPECIAL_TOKEN :
 */
 TOKEN :
 {
-    <DOUBLE_ESCAPE : "\\\\">
+    /*
+     * A whole run of escape pairs is one token. The DOLLAR, DOLLARBANG and ESCAPE_DIRECTIVE
+     * candidates make the token manager read to the end of a run of backslashes at every
+     * token start, so one token per pair made a long run take quadratic time.
+     */
+    <DOUBLE_ESCAPE : ("\\\\")+ >
 |   <ESCAPE: "\\" >
 |   <TEXT: (~["${parser.char.dollar}", "${parser.char.hash}", "\\", "\r", "\n","\u001C"])* (~["${parser.char.dollar}", "${parser.char.hash}", "\\", "\r", "\n", " ", "\t","\u001C"])+ (~["${parser.char.dollar}", "${parser.char.hash}", "\\", "\r", "\n","\u001C"])* <NEWLINE> ((~["${parser.char.dollar}", "${parser.char.hash}", "\\", "\r", "\n","\u001C"])* <NEWLINE>)* >
 }
@@ -1628,7 +1633,7 @@ void Escape() : {}
 
    ( LOOKAHEAD(2)  t = <DOUBLE_ESCAPE>
     {
-        count++;
+        count += t.image.length() / 2;
     }
    )+
     {
@@ -1656,10 +1661,10 @@ void Escape() : {}
             control = true;
         }
 
-        jjtThis.val = "";
-
+        StringBuilder val = new StringBuilder(control ? count : 2 * count);
         for( int i = 0; i < count; i++)
-            jjtThis.val += ( control ? "\\" : "\\\\");
+            val.append( control ? "\\" : "\\\\");
+        jjtThis.val = val.toString();
     }
 
 }
