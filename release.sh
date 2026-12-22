@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# release.sh — prepare + perform an Apache Velocity Engine release candidate
+# release.sh — prepare + perform an Apache Velocity Engine or Tools release candidate
 #
 #   ./release.sh <RELEASE_VERSION> <RC_NUMBER> [--dry-run] [--gpg-keyname <KEYID>] [--profile <MVN_PROFILE>]
+#
+# Releases the checkout it is run in, from its current branch: for the tools, run this very file
+# from the root of the tools checkout.
 #
 # Sets the release version, commits, pushes the RC tag, deploys from it (release:perform, tests
 # skipped), assembles the dist/dev folder with *.sha256, writes a vote email skeleton, then bumps
@@ -15,7 +18,6 @@
 
 set -euo pipefail
 
-MODULE=engine
 DRY_RUN=0
 MVN_PROFILE="${MVN_PROFILE:-apache-release-key}"
 GPG_KEYNAME="${GPG_KEYNAME:-}"
@@ -35,6 +37,7 @@ Usage:
 Examples:
   $0 2.5 RC3
   $0 2.5 RC3 --gpg-keyname BEFEEF227A98B809
+  cd ../velocity-tools && ../velocity-engine/release.sh 3.2 RC2
 
 Options:
   --dry-run            Show what would happen; do not mutate git or run deploys.
@@ -65,6 +68,12 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
+# engine or tools: what the current directory's pom says
+ARTIFACT_ID="$(mvn -q help:evaluate -Dexpression=project.artifactId -DforceStdout 2>/dev/null || true)"
+[[ "$ARTIFACT_ID" =~ ^velocity-(engine|tools)-parent$ ]] \
+  || die "Run from the root of a Velocity Engine or Tools checkout (artifactId here: '${ARTIFACT_ID:-none}')."
+MODULE="${BASH_REMATCH[1]}"
+
 RELEASE_TAG="$RELEASE"            # e.g. 2.5
 RC_TAG="${RELEASE}-${RC_NUM}"     # e.g. 2.5-RC1
 DIST_DIR="velocity-${MODULE}/${RELEASE}"
@@ -90,6 +99,8 @@ if [[ -z "$GPG_KEYNAME" ]]; then
 fi
 
 echo "Planned versions/tags:"
+echo "  MODULE        : $MODULE, branch $(git rev-parse --abbrev-ref HEAD)"
+echo "  JDK           : $(java -version 2>&1 | head -1)"
 echo "  RELEASE       : $RELEASE"
 echo "  RC TAG        : $RC_TAG"
 echo "  FINAL TAG     : $RELEASE_TAG"
