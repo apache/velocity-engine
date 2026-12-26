@@ -290,6 +290,22 @@ public class DeprecationWarningTestCase extends BaseTestCase
                     out.contains(LENIENT_MATH));
     }
 
+    /* ---- the hint about runtime.deprecation.warn: only along with a warning (VELOCITY-1007) ---- */
+
+    public void testHintFollowsWarningAtInit()
+    {
+        String out = warningsAtInit(mathEngine(true, "false"));
+        assertEquals("one hint per engine init expected, log was:\n" + out,
+                     1, occurrences(RuntimeConstants.RUNTIME_DEPRECATION_WARN, out));
+    }
+
+    public void testNoHintWithoutWarningAtInit()
+    {
+        String out = warningsAtInit(mathEngine(true, "true"));
+        assertFalse("nothing deprecated is used, log was:\n" + out,
+                    out.contains(RuntimeConstants.RUNTIME_DEPRECATION_WARN));
+    }
+
     /* ---- on by default, silenced explicitly ---- */
 
     private String warningsWithoutSetting(String vtl, String deprecationWarn)
