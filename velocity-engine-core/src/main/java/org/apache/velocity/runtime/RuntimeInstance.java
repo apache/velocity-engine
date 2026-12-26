@@ -414,25 +414,29 @@ public class RuntimeInstance implements RuntimeConstants, RuntimeServices
             return;
         }
 
-        log.warn("deprecation warnings are on; set {} to false to silence them", RUNTIME_DEPRECATION_WARN);
+        boolean deprecated = false;
 
         if (hyphenAllowedInIdentifiers)
         {
+            deprecated = true;
             log.warn("the '{}' option is deprecated: hyphenated identifiers (e.g. $foo-bar) cannot be expressed in the next major version", PARSER_HYPHEN_ALLOWED);
         }
 
         if (!getBoolean(STRICT_MATH, false))
         {
+            deprecated = true;
             log.warn("{} is false: lenient math is deprecated, set it to true to fix this warning - math operations on null or non-numeric operands and divisions by zero will not silently be skipped.", STRICT_MATH);
         }
 
         if (!getBoolean(IMMUTABLE_RANGES, true))
         {
+            deprecated = true;
             log.warn("{} is false: mutable integer ranges are deprecated, ranges will always be immutable in the next major version", IMMUTABLE_RANGES);
         }
 
         if (isExplicitlyConfigured(PARSER_CLASS))
         {
+            deprecated = true;
             log.warn("the '{}' setting is deprecated: the next major version replaces the runtime parser properties by a pluggable lexer, and this key has no effect there", PARSER_CLASS);
         }
 
@@ -443,7 +447,13 @@ public class RuntimeInstance implements RuntimeConstants, RuntimeServices
          */
         if (isExplicitlyConfigured(PARSER_CHAR_DOLLAR))
         {
+            deprecated = true;
             log.warn("the '{}' setting is deprecated: the '$' character will not be configurable in the next major version", PARSER_CHAR_DOLLAR);
+        }
+
+        if (deprecated)
+        {
+            log.warn("set {} to false to silence deprecation warnings", RUNTIME_DEPRECATION_WARN);
         }
     }
 
